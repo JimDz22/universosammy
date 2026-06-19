@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Universo de Sammy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,500&family=Caveat:wght@500;700&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night-deep:#070a1f;
+    --night-mid:#0d1442;
+    --nebula:#5b4b8a;
+    --star-gold:#f4d58d;
+    --star-bright:#fff8e7;
+    --blush:#f3a6c6;
+    --ink:#e9e6ff;
+    --ink-soft:#b9b6dd;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:var(--night-deep);
+    overflow:hidden;
+    overscroll-behavior:none;
+    touch-action:none;
+    -webkit-tap-highlight-color:transparent;
+    font-family:'Quicksand',sans-serif;
+    color:var(--ink);
+  }
+  #app{position:fixed; inset:0; width:100%; height:100%; overflow:hidden; touch-action:none;}
+
+  #sky{
+    position:absolute; inset:0;
+    background: radial-gradient(ellipse at 20% 10%, rgba(91,75,138,0.35), transparent 55%),
+                radial-gradient(ellipse at 80% 85%, rgba(243,166,198,0.12), transparent 50%),
+                linear-gradient(180deg, var(--night-deep) 0%, var(--night-mid) 60%, #131a52 100%);
+  }
+  .twinkle{
+    position:absolute; border-radius:50%;
+    background:var(--star-bright);
+    opacity:.6;
+    animation:tw var(--d) ease-in-out infinite;
+  }
+  @keyframes tw{
+    0%,100%{opacity:.15; transform:scale(.8);}
+    50%{opacity:.95; transform:scale(1.15);}
+  }
+
+  #intro{
+    position:absolute; inset:0; z-index:50;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:0 24px;
+    background: radial-gradient(ellipse at 50% 40%, rgba(244,213,141,0.08), transparent 60%);
+    transition:opacity 1.1s ease, visibility 1.1s;
+  }
+  #intro.hidden{opacity:0; visibility:hidden; pointer-events:none;}
+  .intro-quote{
+    font-family:'Cormorant Garamond',serif;
+    font-style:italic; font-weight:500;
+    font-size:clamp(22px,4vw,38px);
+    max-width:680px; line-height:1.4;
+    color:var(--star-bright);
+    text-shadow:0 0 18px rgba(244,213,141,0.35);
+  }
+  .intro-sign{
+    margin-top:22px;
+    font-family:'Caveat',cursive;
+    font-size:clamp(26px,4vw,34px);
+    color:var(--blush);
+  }
+  .enter-btn{
+    margin-top:48px;
+    background:transparent;
+    border:1px solid rgba(244,213,141,0.55);
+    color:var(--star-gold);
+    font-family:'Quicksand',sans-serif;
+    letter-spacing:.04em;
+    font-size:15px;
+    padding:14px 30px;
+    border-radius:999px;
+    cursor:pointer;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+    transition:all .35s ease;
+    box-shadow:0 0 0 0 rgba(244,213,141,0.4);
+  }
+  .enter-btn:hover{
+    background:rgba(244,213,141,0.12);
+    box-shadow:0 0 26px 2px rgba(244,213,141,0.35);
+    transform:translateY(-2px);
+  }
+
+  /* ---------- progreso ---------- */
+  #progress{
+    position:absolute; top:22px; left:50%; transform:translateX(-50%);
+    z-index:20; pointer-events:none;
+    font-size:13px; letter-spacing:.05em; color:var(--ink-soft);
+    background:rgba(13,20,66,0.45);
+    border:1px solid rgba(244,213,141,0.18);
+    padding:8px 18px; border-radius:999px;
+    backdrop-filter:blur(4px);
+    opacity:0; transition:opacity .8s ease;
+  }
+  #progress.show{opacity:1;}
+  #progress b{color:var(--star-gold);}
+
+  /* ---------- estrellas principales ---------- */
+  .wish-star{
+    position:absolute; transform:translate(-50%,-50%);
+    width:46px; height:46px;
+    cursor:pointer;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+    z-index:10;
+    transition:left 1.6s cubic-bezier(.22,.9,.32,1), top 1.6s cubic-bezier(.22,.9,.32,1), transform .3s ease;
+  }
+  .wish-star .glow{
+    position:absolute; inset:-14px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(244,213,141,0.55), transparent 70%);
+    animation:pulse 3.2s ease-in-out infinite;
+    pointer-events:none;
+  }
+  .wish-star.visited .glow{background:radial-gradient(circle, rgba(243,166,198,0.6), transparent 70%);}
+  @keyframes pulse{0%,100%{opacity:.45;transform:scale(.9);}50%{opacity:.9;transform:scale(1.2);}}
+  .wish-star .core{
+    position:relative; width:100%; height:100%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px;
+    filter:drop-shadow(0 0 6px rgba(244,213,141,0.8));
+    transition:transform .25s ease;
+  }
+  .wish-star:hover .core{transform:scale(1.25);}
+  .wish-star .tag{
+    position:absolute; top:130%; left:50%; transform:translateX(-50%);
+    white-space:nowrap;
+    font-size:11.5px; color:var(--ink-soft);
+    letter-spacing:.03em;
+    opacity:.85;
+  }
+
+  /* ---------- tarjeta de mensaje ---------- */
+  #cardLayer{
+    position:absolute; inset:0; z-index:60;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(5,7,26,0.55);
+    opacity:0; visibility:hidden;
+    transition:opacity .4s ease, visibility .4s;
+    padding:20px;
+  }
+  #cardLayer.show{opacity:1; visibility:visible;}
+  .card{
+    max-width:480px;
+    background:linear-gradient(160deg, rgba(20,26,72,0.96), rgba(13,18,55,0.96));
+    border:1px solid rgba(244,213,141,0.3);
+    border-radius:22px;
+    padding:38px 34px 30px;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5), 0 0 40px rgba(244,213,141,0.08);
+    transform:translateY(14px) scale(.96);
+    transition:transform .4s ease;
+  }
+  #cardLayer.show .card{transform:translateY(0) scale(1);}
+  .card .icon{font-size:30px;}
+  .card h3{
+    font-family:'Cormorant Garamond',serif; font-weight:600;
+    font-size:21px; margin:10px 0 16px; color:var(--star-gold);
+  }
+  .card p{
+    font-family:'Caveat',cursive;
+    font-size:24px; line-height:1.45;
+    color:var(--ink);
+    margin:0 0 24px;
+  }
+  .card button{
+    background:transparent; border:1px solid rgba(233,230,255,0.3);
+    color:var(--ink-soft); padding:9px 22px; border-radius:999px;
+    cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+    font-family:'Quicksand',sans-serif; font-size:13px;
+    transition:all .3s;
+  }
+  .card button:hover{border-color:var(--blush); color:var(--blush);}
+
+  /* ---------- estrella secreta ---------- */
+  #secretStar{
+    position:absolute; left:50%; bottom:9%; transform:translate(-50%,30px);
+    z-index:15; text-align:center;
+    opacity:0; pointer-events:none;
+    transition:opacity 1s ease, transform 1s ease;
+  }
+  #secretStar.show{opacity:1; transform:translate(-50%,0); pointer-events:auto;}
+  #secretStar .lock{
+    font-size:34px; cursor:pointer;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+    filter:drop-shadow(0 0 14px rgba(243,166,198,0.6));
+    animation:pulse 3s ease-in-out infinite;
+  }
+  #secretStar .label{
+    margin-top:6px; font-size:12.5px; color:var(--blush); letter-spacing:.04em;
+  }
+
+  /* ---------- carta secreta (modal grande) ---------- */
+  #letterLayer{
+    position:absolute; inset:0; z-index:70;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(4,6,20,0.78);
+    opacity:0; visibility:hidden;
+    transition:opacity .5s ease, visibility .5s;
+    padding:24px;
+  }
+  #letterLayer.show{opacity:1; visibility:visible;}
+  .letter{
+    max-width:600px; max-height:82vh; overflow-y:auto;
+    background:linear-gradient(165deg, #fdf8ec, #f7ecd9);
+    color:#3a2e1f;
+    border-radius:6px;
+    padding:46px 42px 38px;
+    box-shadow:0 30px 80px rgba(0,0,0,0.55);
+    transform:translateY(20px) rotate(-0.4deg);
+    transition:transform .5s ease;
+    font-family:'Cormorant Garamond',serif;
+  }
+  #letterLayer.show .letter{transform:translateY(0) rotate(0deg);}
+  .letter .unlocked-tag{
+    text-align:center; font-family:'Quicksand',sans-serif;
+    font-size:12px; letter-spacing:.12em; color:#a8783f;
+    margin-bottom:18px; text-transform:uppercase;
+  }
+  .letter p{font-size:19px; line-height:1.7; margin:0 0 16px;}
+  .letter .firma{
+    font-family:'Caveat',cursive; font-size:28px; text-align:right; margin-top:22px; color:#7a3b56;
+  }
+  .letter .closeBtn{
+    display:block; margin:26px auto 0;
+    background:#3a2e1f; color:#fdf8ec; border:none;
+    padding:11px 26px; border-radius:999px; cursor:pointer;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+    font-family:'Quicksand',sans-serif; font-size:13px;
+    transition:opacity .3s;
+  }
+  .letter .closeBtn:hover{opacity:.8;}
+
+  /* ---------- escena final ---------- */
+  #heartLine{
+    position:absolute; inset:0; z-index:5; pointer-events:none;
+  }
+  #heartLine path{
+    fill:none; stroke:rgba(243,166,198,0.85); stroke-width:2;
+    stroke-dasharray:1400; stroke-dashoffset:1400;
+    filter:drop-shadow(0 0 6px rgba(243,166,198,0.6));
+  }
+  #heartLine path.draw{
+    transition:stroke-dashoffset 2.6s ease-in-out;
+    stroke-dashoffset:0;
+  }
+  #finalText{
+    position:absolute; left:50%; top:50%; z-index:25;
+    transform:translate(-50%,-40%);
+    text-align:center; width:90%; max-width:560px;
+    opacity:0; pointer-events:none;
+    transition:opacity 1.4s ease, transform 1.4s ease;
+  }
+  #finalText.show{opacity:1; transform:translate(-50%,-50%); pointer-events:auto;}
+  #finalText .line1{
+    font-family:'Cormorant Garamond',serif; font-style:italic;
+    font-size:clamp(20px,3.6vw,30px); color:var(--star-bright); line-height:1.5;
+    text-shadow:0 0 20px rgba(244,213,141,0.3);
+  }
+  #finalText .sign{
+    margin-top:18px; font-family:'Caveat',cursive; font-size:30px; color:var(--blush);
+  }
+  #restartBtn{
+    margin-top:34px;
+    background:transparent; border:1px solid rgba(244,213,141,0.4);
+    color:var(--star-gold); padding:10px 24px; border-radius:999px;
+    font-size:13px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+    font-family:'Quicksand',sans-serif;
+    transition:all .3s;
+  }
+  #restartBtn:hover{background:rgba(244,213,141,0.12);}
+
+  #muteBtn{
+    position:absolute; top:18px; right:18px; z-index:80;
+    width:40px; height:40px; border-radius:50%;
+    border:1px solid rgba(244,213,141,0.35);
+    background:rgba(13,20,66,0.45);
+    color:var(--star-gold);
+    font-size:16px; cursor:pointer;
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+    display:flex; align-items:center; justify-content:center;
+    backdrop-filter:blur(4px);
+    opacity:0; pointer-events:none;
+    transition:opacity .6s ease, background .3s ease;
+  }
+  #muteBtn.show{opacity:1; pointer-events:auto;}
+  #muteBtn:hover{background:rgba(244,213,141,0.18);}
+
+  @media (prefers-reduced-motion: reduce){
+    .twinkle, .glow, .lock{animation:none !important;}
+    .wish-star, .card, .letter, #finalText, #intro{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sky"></div>
+  <svg id="heartLine" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="heartPath" d=""></path></svg>
+
+  <div id="progress">✨ <b id="progCount">0</b> / 6 estrellas descubiertas</div>
+
+  <div id="starsLayer"></div>
+
+  <div id="secretStar">
+    <div class="lock" id="secretBtn">🔒</div>
+    <div class="label">Mensaje Oculto</div>
+  </div>
+
+  <div id="finalText">
+    <div class="line1">No importa la distancia.<br>Si volviera a empezar,<br>te elegiría otra vez.</div>
+    <div class="sign">— Fabian ❤️</div>
+    <button id="restartBtn">✨ Recorrer el universo otra vez</button>
+  </div>
+
+  <audio id="bgMusic" src="eres.mp3" loop preload="auto"></audio>
+  <button id="muteBtn" title="silenciar / activar música">🔊</button>
+
+  <div id="intro">
+    <div class="intro-quote">"Entre miles de millones de estrellas,<br>encontré la más hermosa."</div>
+    <div class="intro-sign">Sammy Rizitos ❤️</div>
+    <button class="enter-btn" id="enterBtn">✨ Entrar a mi universo</button>
+  </div>
+
+  <div id="cardLayer">
+    <div class="card">
+      <div class="icon" id="cardIcon">🌟</div>
+      <h3 id="cardTitle"></h3>
+      <p id="cardText"></p>
+      <button id="cardClose">cerrar</button>
+    </div>
+  </div>
+
+  <div id="letterLayer">
+    <div class="letter">
+      <div class="unlocked-tag">🔒 Mensaje Oculto Desbloqueado</div>
+      <p>Sammy,</p>
+      <p>Si llegaste hasta aquí es porque recorriste cada estrella de este pequeño universo,
+      y eso ya me dice algo: que tienes la paciencia y la curiosidad de buscar lo que no se ve a simple vista.
+      Así te quiero a ti también, mirando despacio, encontrando lo bonito incluso en los días que no brillan tanto.</p>
+      <p>No te escribo esto porque sea bueno con las palabras. Te lo escribo porque a veces la distancia
+      hace que las cosas más simples — un buenos días, un "te extraño", un mensajito tuyo a media noche pesan -
+      más de lo que cualquier mensaje normal pesaría. Y aún con kilómetros entre los dos, sigo eligiendo
+      escribirte, sigo eligiendo esperarte, sigo eligiendo quedarme.</p>
+      <p>Quiero que cada vez que te sientas lejos, te acuerdes de que hay todo un universo armado solo para ti,
+      con tus rizitos, tus pequitas y esos ojitos que de alguna forma siempre encuentran los míos aunque
+      estén del otro lado de la pantalla.</p>
+      <p>Gracias por ser mi estrella más constante.</p>
+      <div class="firma">Con todo mi cariño, Fabian.</div>
+      <button class="closeBtn" id="letterClose">Cerrar Carta</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const sky = document.getElementById('sky');
+  const starsLayer = document.getElementById('starsLayer');
+  const intro = document.getElementById('intro');
+  const progress = document.getElementById('progress');
+  const progCount = document.getElementById('progCount');
+  const secretStar = document.getElementById('secretStar');
+  const cardLayer = document.getElementById('cardLayer');
+  const cardIcon = document.getElementById('cardIcon');
+  const cardTitle = document.getElementById('cardTitle');
+  const cardText = document.getElementById('cardText');
+  const letterLayer = document.getElementById('letterLayer');
+  const finalText = document.getElementById('finalText');
+  const heartPath = document.getElementById('heartPath');
+  const heartLine = document.getElementById('heartLine');
+
+  const TOTAL_BG_STARS = 140;
+  for(let i=0;i<TOTAL_BG_STARS;i++){
+    const s = document.createElement('div');
+    s.className = 'twinkle';
+    const size = Math.random()*2 + 1;
+    s.style.width = size+'px';
+    s.style.height = size+'px';
+    s.style.left = Math.random()*100+'%';
+    s.style.top = Math.random()*100+'%';
+    s.style.setProperty('--d', (Math.random()*3+2)+'s');
+    s.style.animationDelay = (Math.random()*3)+'s';
+    sky.appendChild(s);
+  }
+
+  const wishes = [
+    {id:'rizitos', icon:'🌟', x:18, y:28, title:'Estrella de los Rizitos',
+     text:'Podría pasar horas viendo cómo se enredan tus rizitos mientras me haces sonreír.'},
+    {id:'pequitas', icon:'🌟', x:78, y:22, title:'Estrella de las Pequitas',
+     text:'Tus pequitas son como pequeñas constelaciones que sólo hacen que seas más tú.'},
+    {id:'ojitos', icon:'🌟', x:50, y:16, title:'Estrella de los Ojitos',
+     text:'Tus ojitos tienen esa extraña habilidad de hacerme sentir en casa incluso a kilómetros de distancia.'},
+    {id:'escucha', icon:'🌟', x:25, y:58, title:'Estrella de cómo me escuchas',
+     text:'Sabes escuchar como nadie: hasta en mis silencios encuentras lo que no supe decir.'},
+    {id:'distancia', icon:'🌟', x:75, y:62, title:'Estrella de la Distancia',
+     text:'Cada kilómetro entre los dos se hace más corto cuando pienso en el próximo "amorcito" tuyo.'},
+    {id:'futuro', icon:'🌟', x:50, y:75, title:'Estrella del Futuro',
+     text:'Aquí aún no hay texto, porque quiero escribirlo contigo.'}
+  ];
+
+  const visited = new Set();
+  const starEls = {};
+
+  wishes.forEach(w=>{
+    const el = document.createElement('div');
+    el.className = 'wish-star';
+    el.style.left = w.x+'%';
+    el.style.top = w.y+'%';
+    el.innerHTML = '<div class="glow"></div><div class="core">'+w.icon+'</div><div class="tag">'+w.title+'</div>';
+    el.addEventListener('click', ()=>openWish(w, el));
+    starsLayer.appendChild(el);
+    starEls[w.id] = el;
+  });
+
+  function openWish(w, el){
+    cardIcon.textContent = w.icon;
+    cardTitle.textContent = w.title;
+    cardText.textContent = w.text;
+    cardLayer.classList.add('show');
+    if(!visited.has(w.id)){
+      visited.add(w.id);
+      el.classList.add('visited');
+      progCount.textContent = visited.size;
+      if(visited.size === wishes.length){
+        setTimeout(()=> secretStar.classList.add('show'), 500);
+      }
+    }
+  }
+
+  document.getElementById('cardClose').addEventListener('click', ()=>{
+    cardLayer.classList.remove('show');
+  });
+  cardLayer.addEventListener('click', (e)=>{ if(e.target===cardLayer) cardLayer.classList.remove('show'); });
+
+  const bgMusic = document.getElementById('bgMusic');
+  const muteBtn = document.getElementById('muteBtn');
+  let muted = false;
+
+  document.getElementById('enterBtn').addEventListener('click', ()=>{
+    intro.classList.add('hidden');
+    progress.classList.add('show');
+    bgMusic.volume = 0.7;
+    bgMusic.play().catch(()=>{ /* el navegador bloqueó el autoplay; el botón de música sigue disponible */ });
+    muteBtn.classList.add('show');
+  });
+
+  muteBtn.addEventListener('click', ()=>{
+    muted = !muted;
+    bgMusic.muted = muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    if(!muted) bgMusic.play().catch(()=>{});
+  });
+
+  document.getElementById('secretBtn').addEventListener('click', ()=>{
+    letterLayer.classList.add('show');
+  });
+  document.getElementById('letterClose').addEventListener('click', ()=>{
+    letterLayer.classList.remove('show');
+    setTimeout(runFinale, 400);
+  });
+
+  function rawHeart(t){
+    const x = 16*Math.pow(Math.sin(t),3);
+    const y = -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
+    return {x,y};
+  }
+
+  function heartBounds(){
+    let xMin=Infinity,xMax=-Infinity,yMin=Infinity,yMax=-Infinity;
+    const samples = 360;
+    for(let i=0;i<=samples;i++){
+      const t = (i/samples)*Math.PI*2;
+      const p = rawHeart(t);
+      if(p.x<xMin) xMin=p.x;
+      if(p.x>xMax) xMax=p.x;
+      if(p.y<yMin) yMin=p.y;
+      if(p.y>yMax) yMax=p.y;
+    }
+    return {xMin,xMax,yMin,yMax};
+  }
+
+  function heartToPercent(p, bounds, centerX, centerY, boxW, boxH){
+    const rangeX = bounds.xMax - bounds.xMin;
+    const rangeY = bounds.yMax - bounds.yMin;
+    const scale = Math.min(boxW/rangeX, boxH/rangeY);
+    const midX = (bounds.xMin + bounds.xMax)/2;
+    const midY = (bounds.yMin + bounds.yMax)/2;
+    return {
+      x: centerX + (p.x - midX)*scale,
+      y: centerY + (p.y - midY)*scale
+    };
+  }
+
+  let finaleStarted = false;
+  function runFinale(){
+    if(finaleStarted) return;
+    finaleStarted = true;
+
+    secretStar.classList.remove('show');
+    progress.classList.remove('show');
+
+    const bounds = heartBounds();
+    const centerX = 50, centerY = 26, boxW = 42, boxH = 32;
+
+    const n = wishes.length;
+    wishes.forEach((w,i)=>{
+      const t = (i/n) * Math.PI*2;
+      const pt = heartToPercent(rawHeart(t), bounds, centerX, centerY, boxW, boxH);
+      const el = starEls[w.id];
+      el.querySelector('.tag').style.opacity = '0';
+      el.style.left = pt.x+'%';
+      el.style.top = pt.y+'%';
+    });
+
+    let d = '';
+    const steps = 160;
+    for(let i=0;i<=steps;i++){
+      const t = (i/steps)*Math.PI*2;
+      const pt = heartToPercent(rawHeart(t), bounds, centerX, centerY, boxW, boxH);
+      d += (i===0?'M':'L') + pt.x + ' ' + pt.y + ' ';
+    }
+    heartPath.setAttribute('d', d.trim());
+
+    setTimeout(()=>{
+      heartPath.classList.add('draw');
+    }, 1700);
+
+    setTimeout(()=>{
+      finalText.classList.add('show');
+    }, 3800);
+  }
+
+  document.getElementById('restartBtn').addEventListener('click', ()=>{
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
